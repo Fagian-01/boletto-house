@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { ApiError } from '@/lib/api';
-import { formatDate, formatDateTime, formatCurrency } from '@/lib/format';
+import { formatDateTime, formatCurrency } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';

@@ -39,32 +39,36 @@ function EventDetailContent() {
   const [deleteTarget, setDeleteTarget] = useState<TicketType | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchData = useCallback(async () => {
-    try {
-      const [eventRes, ttRes] = await Promise.all([
-        api.get<{ event: Event }>(`/events/${params.id}`),
-        api.get<{ ticket_types: TicketType[] }>(`/events/${params.id}/ticket-types`),
-      ]);
-      setEvent(eventRes.event);
-      setTicketTypes(ttRes.ticket_types);
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const [eventRes, ttRes] = await Promise.all([
+          api.get<{ event: Event }>(`/events/${params.id}`),
+          api.get<{ ticket_types: TicketType[] }>(`/events/${params.id}/ticket-types`),
+        ]);
+        if (cancelled) return;
+        setEvent(eventRes.event);
+        setTicketTypes(ttRes.ticket_types);
 
-      const e = eventRes.event;
-      const dateLocal = e.event_date ? new Date(e.event_date).toISOString().slice(0, 16) : '';
-      setForm({
-        title: e.title,
-        description: e.description || '',
-        location: e.location,
-        event_date: dateLocal,
-        status: e.status,
-      });
-    } catch {
-      setError('Gagal memuat data event.');
-    } finally {
-      setLoading(false);
+        const e = eventRes.event;
+        const dateLocal = e.event_date ? new Date(e.event_date).toISOString().slice(0, 16) : '';
+        setForm({
+          title: e.title,
+          description: e.description || '',
+          location: e.location,
+          event_date: dateLocal,
+          status: e.status,
+        });
+      } catch {
+        if (!cancelled) setError('Gagal memuat data event.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
+    load();
+    return () => { cancelled = true; };
   }, [params.id]);
-
-  useEffect(() => { fetchData(); }, [fetchData]);
 
   const updateField = (field: string, value: string) => setForm((p) => ({ ...p, [field]: value }));
 

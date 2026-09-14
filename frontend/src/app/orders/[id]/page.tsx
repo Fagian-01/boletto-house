@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
@@ -21,20 +21,21 @@ function OrderDetailContent() {
   const [payError, setPayError] = useState('');
   const [paySuccess, setPaySuccess] = useState(false);
 
-  const fetchOrder = useCallback(async () => {
-    try {
-      const data = await api.get<{ order: Order }>(`/orders/${params.id}`);
-      setOrder(data.order);
-    } catch {
-      setError('Gagal memuat detail pesanan.');
-    } finally {
-      setLoading(false);
-    }
-  }, [params.id]);
-
   useEffect(() => {
-    fetchOrder();
-  }, [fetchOrder]);
+    let cancelled = false;
+    async function load() {
+      try {
+        const data = await api.get<{ order: Order }>(`/orders/${params.id}`);
+        if (!cancelled) setOrder(data.order);
+      } catch {
+        if (!cancelled) setError('Gagal memuat detail pesanan.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [params.id]);
 
   const handlePay = async () => {
     if (!order) return;
