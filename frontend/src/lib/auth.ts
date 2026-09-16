@@ -1,5 +1,5 @@
 import { api, setToken, clearToken } from './api';
-import type { AuthResponse, MeResponse, ApiMessageResponse } from '@/types';
+import type { AuthResponse, MeResponse, ApiMessageResponse, MyRoleRequestsResponse } from '@/types';
 
 export async function loginApi(email: string, password: string): Promise<AuthResponse> {
   const data = await api.post<AuthResponse>('/login', { email, password }, true);
@@ -32,4 +32,16 @@ export async function logoutApi(): Promise<void> {
 
 export async function getMeApi(): Promise<MeResponse> {
   return api.get<MeResponse>('/me');
+}
+
+export async function submitRoleRequestApi(requested_role: 'organizer' | 'gate_staff', reason: string): Promise<any> {
+  return api.post<any>('/role-requests', { requested_role, reason });
+}
+
+export async function getMyRoleRequestsApi(): Promise<MyRoleRequestsResponse> {
+  return api.get<MyRoleRequestsResponse>('/role-requests/my');
+}
+
+export async function updateRoleRequestApi(id: number, action: 'approve' | 'reject'): Promise<any> {
+  return api.post<any>(`/admin/role-requests/${id}`, { action });
 }

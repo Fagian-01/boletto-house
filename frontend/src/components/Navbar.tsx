@@ -21,14 +21,15 @@ function getNavItems(role: Role | null, isLoggedIn: boolean): NavItem[] {
 
   switch (role) {
     case 'organizer':
-      return [
-        { label: 'Dashboard', href: '/organizer/dashboard' },
-        { label: 'Event Saya', href: '/organizer/events' },
-        { label: 'Buat Event', href: '/organizer/events/new' },
-      ];
+      return [];
     case 'gate_staff':
-      return [{ label: 'Check-in', href: '/gate/check-in' }];
+      return [];
     case 'platform_admin':
+      return [
+        { label: 'Admin Dashboard', href: '/admin/dashboard' },
+        { label: 'Beranda', href: '/' },
+        { label: 'Event', href: '/events' },
+      ];
     case 'customer':
     default:
       return [

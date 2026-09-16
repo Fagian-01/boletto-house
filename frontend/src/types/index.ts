@@ -21,6 +21,22 @@ export interface MeResponse {
   user: User;
 }
 
+export interface RoleRequestItem {
+  id: number;
+  user_id: number;
+  requested_role: 'organizer' | 'gate_staff';
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewed_by: number | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MyRoleRequestsResponse {
+  role_requests: RoleRequestItem[];
+}
+
 // ─── Event ──────────────────────────────────────────────────────────────────
 
 export type EventStatus = 'draft' | 'published' | 'cancelled' | 'finished';
@@ -73,6 +89,7 @@ export interface Order {
   expires_at: string | null;
   created_at: string;
   updated_at: string;
+  user?: User;
   order_items?: OrderItem[];
 }
 
@@ -88,6 +105,7 @@ export interface OrderItem {
   created_at: string;
   updated_at: string;
   ticket_type?: TicketType;
+  order?: Order;
   tickets?: Ticket[];
 }
 
@@ -118,4 +136,56 @@ export interface ApiValidationError {
 
 export interface ApiMessageResponse {
   message: string;
+}
+
+export interface AdminDashboardData {
+  total_users: number;
+  total_customers: number;
+  total_organizers: number;
+  total_gate_staff: number;
+  total_events: number;
+  published_events: number;
+  total_orders: number;
+  total_tickets: number;
+  pending_role_requests: {
+    id: number;
+    user: string;
+    email: string;
+    requested_role: string;
+    status: string;
+    date: string;
+  }[];
+  recent_events: {
+    id: number;
+    title: string;
+    organizer: string;
+    location: string;
+    date: string;
+    status: string;
+  }[];
+  recent_orders: {
+    id: number;
+    order_code: string;
+    customer: string;
+    email: string;
+    total_amount: number;
+    status: string;
+    date: string;
+  }[];
+}
+
+export interface GateStaffRequest {
+  id: number;
+  user_id: number;
+  organizer_id: number;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewed_by: number | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  user?: User;
+  organizer?: User;
+  reviewer?: User;
+  events?: Event[];
 }

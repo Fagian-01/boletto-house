@@ -62,4 +62,24 @@ class CheckInController extends Controller
             ]),
         ]);
     }
+
+    public function history(Request $request)
+    {
+        $user = $request->user();
+
+        $tickets = Ticket::with([
+            'orderItem.order.user',
+            'orderItem.ticketType.event',
+            'checkedInBy',
+        ])
+            ->where('checked_in_by', $user->id)
+            ->where('status', 'used')
+            ->whereNotNull('checked_in_at')
+            ->orderBy('checked_in_at', 'desc')
+            ->get();
+
+        return response()->json([
+            'tickets' => $tickets,
+        ]);
+    }
 }

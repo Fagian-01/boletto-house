@@ -1,30 +1,30 @@
 @import "tailwindcss";
 
-/* ─── Design System Tokens ──────────────────────────────────────────────── */
+/* ─── Design System Tokens (Spanish Flag Inspired: Deep Red & Warm Gold on Clean Minimalist Surface) ─── */
 
 :root {
   /* Brand */
-  --brand-primary: #0ea5e9;
-  --brand-primary-hover: #0284c7;
-  --brand-accent: #6366f1;
+  --brand-primary: #8F1D1D;
+  --brand-primary-hover: #B91C1C;
+  --brand-accent: #EAB308;
 
-  /* Surfaces */
-  --surface-primary: #0a0e17;
-  --surface-secondary: #111827;
-  --surface-tertiary: #1f2937;
+  /* Surfaces (Clean Minimalist: Cream & Off-White with Charcoal text) */
+  --surface-primary: #FFFCF5;
+  --surface-secondary: #FFF8EA;
+  --surface-tertiary: #F3EFE6;
 
   /* Text */
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --text-muted: #6B7280;
 
   /* Borders */
-  --border-primary: #1e293b;
-  --border-hover: #334155;
+  --border-primary: #E5E7EB;
+  --border-hover: #D1D5DB;
 
   /* Semantic colors */
-  --background: #0a0e17;
-  --foreground: #f1f5f9;
+  --background: #FFFCF5;
+  --foreground: #111827;
 }
 
 @theme inline {
@@ -57,18 +57,18 @@ body {
   background: var(--surface-primary);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--surface-tertiary);
+  background: var(--border-hover);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--border-hover);
+  background: var(--brand-primary);
 }
 
 /* ─── Selection ─────────────────────────────────────────────────────────── */
 
 ::selection {
-  background: rgba(14, 165, 233, 0.3);
-  color: var(--text-primary);
+  background: rgba(143, 29, 29, 0.2);
+  color: var(--brand-primary);
 }
 
 /* ─── Focus visible ─────────────────────────────────────────────────────── */

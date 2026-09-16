@@ -19,22 +19,38 @@ function TicketDetailContent() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api
-      .get<{ ticket: Ticket }>(`/tickets/${params.id}`)
-      .then((data) => setTicket(data.ticket))
-      .catch(() => setError('Gagal memuat tiket.'))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    async function load() {
+      try {
+        const data = await api.get<{ ticket: Ticket }>(`/tickets/${params.id}`);
+        if (!cancelled) setTicket(data.ticket);
+      } catch {
+        if (!cancelled) setError('Gagal memuat detail tiket.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
   }, [params.id]);
 
   if (loading) return <PageSpinner />;
 
   if (error || !ticket) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <p className="text-[var(--text-muted)]">{error || 'Tiket tidak ditemukan.'}</p>
-        <Button variant="secondary" className="mt-4" onClick={() => router.push('/tickets')}>
-          Kembali ke Tiket
-        </Button>
+      <div className="max-w-4xl mx-auto px-4 py-20 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-primary)] flex items-center justify-center mx-auto mb-4 text-[var(--text-muted)]">
+          <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+        </div>
+        <p className="text-[var(--text-primary)] font-semibold text-lg">{error || 'Tiket tidak ditemukan.'}</p>
+        <button
+          onClick={() => router.push('/tickets')}
+          className="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[var(--brand-primary)] text-white font-semibold hover:bg-[var(--brand-primary-hover)] transition-all text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+        >
+          Kembali ke Daftar Tiket
+        </button>
       </div>
     );
   }
@@ -43,99 +59,146 @@ function TicketDetailContent() {
   const ticketType = ticket.order_item?.ticket_type;
 
   return (
-    <div className="max-w-lg mx-auto px-4 sm:px-6 py-10">
-      {/* Digital ticket card */}
-      <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-2xl overflow-hidden shadow-xl shadow-black/20">
-        {/* Top accent */}
-        <div className="h-2 bg-gradient-to-r from-[var(--brand-primary)] to-[var(--brand-accent)]" />
+    <main className="min-h-screen bg-[var(--surface-primary)] py-12 focus:outline-none">
+      {/* ─── Motion & Accessibility Styles ───────────────────────────────── */}
+      <style jsx global>{`
+        @keyframes fadeInSlide {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .animate-ticket-detail-in {
+          animation: fadeInSlide 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .animate-ticket-detail-in {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+          }
+        }
+        button:focus-visible,
+        input:focus-visible,
+        a:focus-visible {
+          outline: 2px solid var(--brand-primary);
+          outline-offset: 2px;
+        }
+      `}</style>
 
-        {/* Header */}
-        <div className="px-6 pt-6 pb-4">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-[var(--brand-primary)] to-[var(--brand-accent)] flex items-center justify-center text-white font-bold text-xs">
-                B
+      <div className="max-w-xl mx-auto px-4 sm:px-6 lg:px-8 animate-ticket-detail-in">
+        {/* Navigation & Back */}
+        <div className="mb-8 flex items-center justify-between">
+          <button
+            onClick={() => router.push('/tickets')}
+            className="inline-flex items-center px-4 py-2 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-primary)] text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-all shadow-sm"
+          >
+            <svg className="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            Kembali ke Tiket Saya
+          </button>
+        </div>
+
+        {/* Digital Ticket Pass Card */}
+        <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-3xl overflow-hidden shadow-2xl relative">
+          {/* Top Brand Gradient Accent */}
+          <div className="h-2 bg-gradient-to-r from-[var(--brand-primary)] via-[var(--brand-accent)] to-[var(--brand-primary)]" />
+
+          {/* Header Section */}
+          <div className="p-6 sm:p-8 border-b border-[var(--border-primary)] bg-[var(--surface-tertiary)]/20">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[var(--brand-primary)] to-[var(--brand-accent)] flex items-center justify-center text-white font-bold text-sm shadow-md">
+                  B
+                </div>
+                <span className="text-sm font-extrabold text-[var(--text-primary)] tracking-tight">
+                  Boletto<span className="text-[var(--brand-primary)]">House</span>
+                </span>
               </div>
-              <span className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                Boletto<span className="text-[var(--brand-primary)]">House</span>
+              <Badge variant={ticketStatusVariant(ticket.status)}>
+                {statusLabel(ticket.status)}
+              </Badge>
+            </div>
+
+            <h1 className="text-2xl font-extrabold text-[var(--text-primary)] mb-2">
+              {event?.title || 'Event Pass'}
+            </h1>
+            <div className="inline-block px-3 py-1 rounded-full bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] text-xs font-bold uppercase tracking-wider">
+              {ticketType?.name || 'General Admission'}
+            </div>
+          </div>
+
+          {/* Event Details Grid */}
+          <div className="p-6 sm:p-8 space-y-4 border-b border-[var(--border-primary)]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] block mb-1">
+                  Waktu Pelaksanaan
+                </span>
+                <p className="text-[var(--text-primary)] font-semibold text-sm">
+                  {event ? formatDateTime(event.event_date) : '-'}
+                </p>
+              </div>
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] block mb-1">
+                  Lokasi Venue
+                </span>
+                <p className="text-[var(--text-primary)] font-semibold text-sm">
+                  {event?.location || '-'}
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)] block mb-1">
+                Kode Tiket Resmi
               </span>
-            </div>
-            <Badge variant={ticketStatusVariant(ticket.status)}>
-              {statusLabel(ticket.status)}
-            </Badge>
-          </div>
-
-          <h2 className="text-xl font-bold text-[var(--text-primary)] mb-1">
-            {event?.title || 'Event'}
-          </h2>
-          <p className="text-[var(--brand-primary)] font-semibold">
-            {ticketType?.name || 'Tiket'}
-          </p>
-        </div>
-
-        {/* Event info */}
-        <div className="px-6 pb-4">
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <span className="text-[var(--text-muted)] text-xs uppercase tracking-wider">Tanggal</span>
-              <p className="text-[var(--text-primary)] font-medium mt-0.5">
-                {event ? formatDateTime(event.event_date) : '-'}
-              </p>
-            </div>
-            <div>
-              <span className="text-[var(--text-muted)] text-xs uppercase tracking-wider">Lokasi</span>
-              <p className="text-[var(--text-primary)] font-medium mt-0.5">
-                {event?.location || '-'}
+              <p className="font-mono text-base font-bold text-[var(--brand-primary)]">
+                {ticket.ticket_code}
               </p>
             </div>
           </div>
-        </div>
 
-        {/* Tear line */}
-        <div className="relative">
-          <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[var(--surface-primary)]" />
-          <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-6 h-6 rounded-full bg-[var(--surface-primary)]" />
-          <div className="border-t border-dashed border-[var(--border-primary)] mx-6" />
-        </div>
-
-        {/* QR code */}
-        <div className="px-6 py-6 flex flex-col items-center">
-          <div className="bg-white p-4 rounded-xl mb-4">
-            <QRCodeSVG
-              value={ticket.qr_token}
-              size={180}
-              level="M"
-              includeMargin={false}
-            />
+          {/* Ticket Tear Perforation Line */}
+          <div className="relative py-2 bg-[var(--surface-primary)]">
+            <div className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[var(--surface-secondary)] border border-[var(--border-primary)]" />
+            <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-6 h-6 rounded-full bg-[var(--surface-secondary)] border border-[var(--border-primary)]" />
+            <div className="border-t-2 border-dashed border-[var(--border-primary)] mx-6" />
           </div>
 
-          <p className="font-mono text-sm font-bold text-[var(--text-primary)] tracking-wider mb-1">
-            {ticket.ticket_code}
-          </p>
-          <p className="text-xs text-[var(--text-muted)] break-all text-center max-w-xs">
-            {ticket.qr_token}
-          </p>
-        </div>
-
-        {/* Check-in info (if used) */}
-        {ticket.status === 'used' && ticket.checked_in_at && (
-          <div className="px-6 pb-6">
-            <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3 text-center">
-              <p className="text-sm text-emerald-400 font-medium">
-                Check-in pada {formatDateTime(ticket.checked_in_at)}
-              </p>
+          {/* QR Code Section (Static & Scannable) */}
+          <div className="p-8 flex flex-col items-center justify-center bg-[var(--surface-secondary)]">
+            <div className="bg-white p-6 rounded-2xl shadow-lg border border-[var(--border-primary)] mb-4 flex items-center justify-center">
+              <QRCodeSVG
+                value={ticket.qr_token}
+                size={200}
+                level="M"
+                includeMargin={false}
+              />
             </div>
+            <p className="text-xs text-center text-[var(--text-muted)] max-w-xs break-all font-mono">
+              Token: {ticket.qr_token}
+            </p>
           </div>
-        )}
+
+          {/* Check-In Status Information */}
+          {ticket.status === 'used' && ticket.checked_in_at && (
+            <div className="px-6 pb-6">
+              <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-4 text-center">
+                <p className="text-sm text-emerald-400 font-bold">
+                  ✓ Berhasil Check-in pada {formatDateTime(ticket.checked_in_at)}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-
-      {/* Back link */}
-      <div className="mt-6 text-center">
-        <Button variant="secondary" onClick={() => router.push('/tickets')}>
-          ← Kembali ke Tiket
-        </Button>
-      </div>
-    </div>
+    </main>
   );
 }
 

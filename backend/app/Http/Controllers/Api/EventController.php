@@ -108,7 +108,7 @@ class EventController extends Controller
 
     public function publicIndex()
     {
-        $events = Event::with('ticketTypes')
+        $events = Event::with(['ticketTypes', 'organizer'])
             ->where('status', 'published')
             ->where('event_date', '>=', now())
             ->orderBy('event_date')
@@ -116,6 +116,6 @@ class EventController extends Controller
 
         return response()->json([
             'events' => $events,
-    ]);
+        ]);
     }
 }

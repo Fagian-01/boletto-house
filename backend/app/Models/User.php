@@ -47,6 +47,16 @@ class User extends Authenticatable
         return $this->hasMany(EventStaff::class);
     }
 
+    public function receivedGateStaffRequests()
+    {
+        return $this->hasMany(GateStaffRequest::class, 'organizer_id');
+    }
+
+    public function gateStaffRequestEvents()
+    {
+        return $this->hasMany(GateStaffRequestEvent::class);
+    }
+
     public function orders()
     {
         return $this->hasMany(Order::class);

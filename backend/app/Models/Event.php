@@ -35,4 +35,9 @@ class Event extends Model
     {
         return $this->hasMany(EventStaff::class);
     }
+
+    public function gateStaffRequestEvents()
+    {
+        return $this->hasMany(GateStaffRequestEvent::class);
+    }
 }

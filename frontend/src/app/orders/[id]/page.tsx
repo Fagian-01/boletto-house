@@ -61,11 +61,19 @@ function OrderDetailContent() {
 
   if (error || !order) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <p className="text-[var(--text-muted)]">{error || 'Pesanan tidak ditemukan.'}</p>
-        <Button variant="secondary" className="mt-4" onClick={() => router.push('/orders')}>
-          Kembali ke Pesanan
-        </Button>
+      <div className="max-w-4xl mx-auto px-4 py-20 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-primary)] flex items-center justify-center mx-auto mb-4 text-[var(--text-muted)]">
+          <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+        </div>
+        <p className="text-[var(--text-primary)] font-semibold text-lg">{error || 'Pesanan tidak ditemukan.'}</p>
+        <button
+          onClick={() => router.push('/orders')}
+          className="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[var(--brand-primary)] text-white font-semibold hover:bg-[var(--brand-primary-hover)] transition-all text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+        >
+          Kembali ke Daftar Pesanan
+        </button>
       </div>
     );
   }
@@ -73,129 +81,230 @@ function OrderDetailContent() {
   const firstEvent = order.order_items?.[0]?.ticket_type?.event;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {/* Success banner */}
-      {paySuccess && (
-        <div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
-          <div className="flex items-start gap-3">
-            <svg className="h-6 w-6 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <div>
-              <p className="font-semibold">Pembayaran berhasil!</p>
-              <p className="text-sm mt-1">Tiketmu sudah siap. Lihat di halaman Tiket Saya.</p>
-              <Link href="/tickets" className="inline-block mt-2 text-sm font-medium underline hover:no-underline">
-                Lihat Tiket Saya →
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
+    <main className="min-h-screen bg-[var(--surface-primary)] py-12 focus:outline-none">
+      {/* ─── Motion & Accessibility Styles ───────────────────────────────── */}
+      <style jsx global>{`
+        @keyframes fadeInSlide {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .animate-order-detail-in {
+          animation: fadeInSlide 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .animate-order-detail-in {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+          }
+        }
+        button:focus-visible,
+        input:focus-visible,
+        a:focus-visible {
+          outline: 2px solid var(--brand-primary);
+          outline-offset: 2px;
+        }
+      `}</style>
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <p className="text-sm font-mono text-[var(--text-muted)] mb-1">{order.order_code}</p>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
-            {firstEvent?.title || 'Detail Pesanan'}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant={orderStatusVariant(order.status)}>{statusLabel(order.status)}</Badge>
-          <Badge variant={paymentStatusVariant(order.payment_status)}>{statusLabel(order.payment_status)}</Badge>
-        </div>
-      </div>
-
-      {/* Order items */}
-      <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-xl overflow-hidden mb-6">
-        <div className="px-5 py-3 border-b border-[var(--border-primary)]">
-          <h2 className="font-semibold text-[var(--text-primary)]">Item Pesanan</h2>
-        </div>
-        <div className="divide-y divide-[var(--border-primary)]">
-          {order.order_items?.map((item) => (
-            <div key={item.id} className="px-5 py-4 flex items-center justify-between">
-              <div>
-                <p className="font-medium text-[var(--text-primary)]">
-                  {item.ticket_type?.name || `Ticket Type #${item.ticket_type_id}`}
-                </p>
-                <p className="text-sm text-[var(--text-muted)]">
-                  {formatCurrency(item.price)} × {item.quantity}
-                </p>
-              </div>
-              <span className="font-semibold text-[var(--text-primary)]">
-                {formatCurrency(item.subtotal)}
-              </span>
-            </div>
-          ))}
-        </div>
-        <div className="px-5 py-4 border-t border-[var(--border-primary)] bg-[var(--surface-tertiary)]/30 flex justify-between">
-          <span className="font-semibold text-[var(--text-primary)]">Total</span>
-          <span className="text-xl font-bold text-[var(--brand-primary)]">
-            {formatCurrency(order.total_amount)}
-          </span>
-        </div>
-      </div>
-
-      {/* Order info */}
-      <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-xl p-5 mb-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          <div>
-            <span className="text-[var(--text-muted)]">Tanggal Pesanan</span>
-            <p className="text-[var(--text-primary)] font-medium">{formatDateTime(order.created_at)}</p>
-          </div>
-          {order.expires_at && order.status === 'pending' && (
-            <div>
-              <span className="text-[var(--text-muted)]">Batas Pembayaran</span>
-              <p className="text-amber-400 font-medium">{formatDateTime(order.expires_at)}</p>
-            </div>
-          )}
-          {firstEvent && (
-            <>
-              <div>
-                <span className="text-[var(--text-muted)]">Tanggal Event</span>
-                <p className="text-[var(--text-primary)] font-medium">{formatDateTime(firstEvent.event_date)}</p>
-              </div>
-              <div>
-                <span className="text-[var(--text-muted)]">Lokasi</span>
-                <p className="text-[var(--text-primary)] font-medium">{firstEvent.location}</p>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Payment action */}
-      {order.status === 'pending' && order.payment_status === 'pending' && (
-        <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-xl p-6 text-center">
-          {payError && (
-            <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/25 text-red-400 text-sm">
-              {payError}
-            </div>
-          )}
-          <p className="text-[var(--text-secondary)] mb-4">
-            Pesananmu siap untuk dibayar. Klik tombol di bawah untuk melanjutkan pembayaran.
-          </p>
-          <Button size="lg" loading={paying} onClick={handlePay}>
-            Bayar Sekarang — {formatCurrency(order.total_amount)}
-          </Button>
-        </div>
-      )}
-
-      {/* View tickets link */}
-      {order.status === 'completed' && (
-        <div className="text-center">
-          <Link
-            href="/tickets"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--brand-primary)] text-white font-semibold hover:bg-[var(--brand-primary-hover)] transition-colors"
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 animate-order-detail-in">
+        {/* Navigation & Back */}
+        <div className="mb-8 flex items-center justify-between">
+          <button
+            onClick={() => router.push('/orders')}
+            className="inline-flex items-center px-4 py-2 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-primary)] text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-all shadow-sm"
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
+            <svg className="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
             </svg>
-            Lihat Tiket Saya
+            Kembali ke Pesanan Saya
+          </button>
+          <Link
+            href="/"
+            className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--brand-primary)] transition-colors"
+          >
+            Beranda →
           </Link>
         </div>
-      )}
-    </div>
+
+        {/* Success banner */}
+        {paySuccess && (
+          <div className="mb-8 p-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 shadow-sm">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
+                <svg className="h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold">Pembayaran Berhasil!</h3>
+                <p className="text-sm mt-1 text-emerald-300">
+                  Pesananmu telah dikonfirmasi dan tiket digital sudah diterbitkan ke akunmu.
+                </p>
+                <Link
+                  href="/tickets"
+                  className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-md"
+                >
+                  Lihat Tiket Saya →
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Header & Badges */}
+        <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 sm:p-8 mb-8 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[var(--brand-primary)] via-[var(--brand-accent)] to-[var(--brand-primary)]" />
+          
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-2 mb-2">
+                <span className="text-xs font-mono font-bold text-[var(--text-muted)] bg-[var(--surface-primary)] px-3 py-1 rounded-md border border-[var(--border-primary)]">
+                  {order.order_code}
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">
+                {firstEvent?.title || 'Detail Pesanan Tiket'}
+              </h1>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge variant={orderStatusVariant(order.status)}>{statusLabel(order.status)}</Badge>
+              <Badge variant={paymentStatusVariant(order.payment_status)}>{statusLabel(order.payment_status)}</Badge>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+          {/* Left Column: Order Items & Metadata */}
+          <div className="md:col-span-7 space-y-6">
+            {/* Items Card */}
+            <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-3xl overflow-hidden shadow-sm">
+              <div className="px-6 py-4 border-b border-[var(--border-primary)] bg-[var(--surface-tertiary)]/20">
+                <h2 className="font-bold text-[var(--text-primary)]">Rincian Item Tiket</h2>
+              </div>
+              <div className="divide-y divide-[var(--border-primary)]">
+                {order.order_items?.map((item) => (
+                  <div key={item.id} className="px-6 py-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="font-bold text-[var(--text-primary)]">
+                        {item.ticket_type?.name || `Ticket Type #${item.ticket_type_id}`}
+                      </p>
+                      <p className="text-sm text-[var(--text-muted)] mt-0.5">
+                        {formatCurrency(item.price)} × {item.quantity} tiket
+                      </p>
+                    </div>
+                    <span className="font-extrabold text-[var(--text-primary)] text-base">
+                      {formatCurrency(item.subtotal)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="px-6 py-5 border-t border-[var(--border-primary)] bg-[var(--surface-tertiary)]/40 flex justify-between items-center">
+                <span className="font-bold text-[var(--text-primary)] text-base">Total Pembayaran</span>
+                <span className="text-2xl font-extrabold text-[var(--brand-primary)]">
+                  {formatCurrency(order.total_amount)}
+                </span>
+              </div>
+            </div>
+
+            {/* Event & Schedule Info */}
+            <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 space-y-4 shadow-sm">
+              <h2 className="font-bold text-[var(--text-primary)]">Informasi Event & Jadwal</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">Waktu Transaksi</span>
+                  <p className="text-[var(--text-primary)] font-medium mt-0.5">{formatDateTime(order.created_at)}</p>
+                </div>
+                {order.expires_at && order.status === 'pending' && (
+                  <div>
+                    <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">Batas Waktu Pembayaran</span>
+                    <p className="text-amber-400 font-bold mt-0.5">{formatDateTime(order.expires_at)}</p>
+                  </div>
+                )}
+                {firstEvent && (
+                  <>
+                    <div>
+                      <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">Jadwal Pelaksanaan</span>
+                      <p className="text-[var(--text-primary)] font-medium mt-0.5">{formatDateTime(firstEvent.event_date)}</p>
+                    </div>
+                    <div>
+                      <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">Lokasi Venue</span>
+                      <p className="text-[var(--text-primary)] font-medium mt-0.5">{firstEvent.location}</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Checkout Action Card */}
+          <div className="md:col-span-5">
+            <div className="sticky top-24 bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-[var(--brand-primary)]">Pembayaran Checkout</span>
+                <h3 className="text-xl font-extrabold text-[var(--text-primary)] mt-1">Status Tagihan</h3>
+              </div>
+
+              {order.status === 'pending' && order.payment_status === 'pending' ? (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-[var(--text-muted)]">Status Pesanan</span>
+                      <span className="font-semibold text-amber-400">Menunggu Pembayaran</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-[var(--text-muted)]">Metode</span>
+                      <span className="font-semibold text-[var(--text-primary)]">Simulasi Gateway Resmi</span>
+                    </div>
+                  </div>
+
+                  {payError && (
+                    <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-400 text-sm">
+                      {payError}
+                    </div>
+                  )}
+
+                  <Button
+                    className="w-full py-4 text-base font-bold shadow-lg shadow-[var(--brand-primary)]/25"
+                    size="lg"
+                    loading={paying}
+                    onClick={handlePay}
+                  >
+                    Bayar Sekarang — {formatCurrency(order.total_amount)}
+                  </Button>
+                  <p className="text-[11px] text-center text-[var(--text-muted)]">
+                    Pembayaran aman dan terverifikasi instan secara otomatis.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4 text-center py-4">
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-3">
+                    <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <h4 className="font-bold text-lg text-[var(--text-primary)]">Transaksi Selesai</h4>
+                  <p className="text-sm text-[var(--text-secondary)]">
+                    Pesanan ini telah berhasil dibayar dan tiket elektronik telah diterbitkan.
+                  </p>
+                  <Link
+                    href="/tickets"
+                    className="inline-flex items-center justify-center w-full py-3.5 rounded-xl bg-[var(--brand-primary)] text-white font-bold hover:bg-[var(--brand-primary-hover)] transition-colors text-sm shadow-md"
+                  >
+                    Buka Halaman Tiket Saya →
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
 

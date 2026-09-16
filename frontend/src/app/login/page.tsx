@@ -27,6 +27,9 @@ export default function LoginPage() {
       const user = await login(email, password);
       // Redirect by role
       switch (user.role) {
+        case 'platform_admin':
+          router.push('/admin/dashboard');
+          break;
         case 'organizer':
           router.push('/organizer/dashboard');
           break;
