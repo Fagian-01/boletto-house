@@ -19,7 +19,7 @@ function OrderDetailContent() {
   const [error, setError] = useState('');
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
-  const [paySuccess, setPaySuccess] = useState(false);
+  const [midtransUnavailable, setMidtransUnavailable] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,10 +34,40 @@ function OrderDetailContent() {
       }
     }
     load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [params.id]);
 
-  const handlePay = async () => {
+  const handleSnapPayment = async () => {
+    if (!order) return;
+    setPaying(true);
+    setPayError('');
+    setMidtransUnavailable(false);
+
+    try {
+      const data = await api.post<{ payment_url?: string; payment_token?: string }>(
+        `/orders/${order.id}/payments/snap`
+      );
+      if (data.payment_url) {
+        window.location.href = data.payment_url;
+      } else {
+        setPayError('Payment URL tidak ditemukan dalam respons server.');
+        setPaying(false);
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 503) {
+        setMidtransUnavailable(true);
+      } else if (err instanceof ApiError) {
+        setPayError(err.message);
+      } else {
+        setPayError('Gagal membuat transaksi pembayaran.');
+      }
+      setPaying(false);
+    }
+  };
+
+  const handleSimulatePay = async () => {
     if (!order) return;
     setPaying(true);
     setPayError('');
@@ -45,14 +75,14 @@ function OrderDetailContent() {
     try {
       const data = await api.post<{ order: Order; message: string }>(`/orders/${order.id}/pay`);
       setOrder(data.order);
-      setPaySuccess(true);
+      // Reload page to show success state
+      window.location.reload();
     } catch (err) {
       if (err instanceof ApiError) {
         setPayError(err.message);
       } else {
-        setPayError('Gagal memproses pembayaran.');
+        setPayError('Gagal memproses pembayaran simulasi.');
       }
-    } finally {
       setPaying(false);
     }
   };
@@ -67,10 +97,12 @@ function OrderDetailContent() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
           </svg>
         </div>
-        <p className="text-[var(--text-primary)] font-semibold text-lg">{error || 'Pesanan tidak ditemukan.'}</p>
+        <p className="text-[var(--text-primary)] font-semibold text-lg">
+          {error || 'Pesanan tidak ditemukan.'}
+        </p>
         <button
           onClick={() => router.push('/orders')}
-          className="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[var(--brand-primary)] text-white font-semibold hover:bg-[var(--brand-primary-hover)] transition-all text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+          className="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[var(--brand-primary)] text-white font-semibold hover:bg-[var(--brand-primary-hover)] transition-all text-sm"
         >
           Kembali ke Daftar Pesanan
         </button>
@@ -79,41 +111,21 @@ function OrderDetailContent() {
   }
 
   const firstEvent = order.order_items?.[0]?.ticket_type?.event;
+  const isPending = order.status === 'pending' && order.payment_status === 'pending';
+  const isCompleted = order.payment_status === 'paid' || order.status === 'completed';
+
+  // Gather seat labels if present
+  const seatLabels: string[] = [];
+  if (order.seat_reservations) {
+    for (const res of order.seat_reservations) {
+      if (res.seat?.label) seatLabels.push(res.seat.label);
+    }
+  }
 
   return (
-    <main className="min-h-screen bg-[var(--surface-primary)] py-12 focus:outline-none">
-      {/* ─── Motion & Accessibility Styles ───────────────────────────────── */}
-      <style jsx global>{`
-        @keyframes fadeInSlide {
-          from {
-            opacity: 0;
-            transform: translateY(12px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .animate-order-detail-in {
-          animation: fadeInSlide 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .animate-order-detail-in {
-            animation: none !important;
-            opacity: 1 !important;
-            transform: none !important;
-          }
-        }
-        button:focus-visible,
-        input:focus-visible,
-        a:focus-visible {
-          outline: 2px solid var(--brand-primary);
-          outline-offset: 2px;
-        }
-      `}</style>
-
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 animate-order-detail-in">
-        {/* Navigation & Back */}
+    <main className="min-h-screen bg-[var(--surface-primary)] py-12">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Breadcrumb */}
         <div className="mb-8 flex items-center justify-between">
           <button
             onClick={() => router.push('/orders')}
@@ -133,22 +145,22 @@ function OrderDetailContent() {
         </div>
 
         {/* Success banner */}
-        {paySuccess && (
-          <div className="mb-8 p-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 shadow-sm">
+        {isCompleted && (
+          <div className="mb-8 p-6 rounded-2xl bg-[var(--status-success)]/10 border border-[var(--status-success)]/25 shadow-sm">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
-                <svg className="h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <div className="w-12 h-12 rounded-xl bg-[var(--status-success)]/20 flex items-center justify-center shrink-0">
+                <svg className="h-6 w-6 text-[var(--status-success)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
               <div className="flex-1">
-                <h3 className="text-lg font-bold">Pembayaran Berhasil!</h3>
-                <p className="text-sm mt-1 text-emerald-300">
+                <h3 className="text-lg font-bold text-[var(--status-success)]">Pembayaran Berhasil!</h3>
+                <p className="text-sm mt-1 text-[var(--text-secondary)]">
                   Pesananmu telah dikonfirmasi dan tiket digital sudah diterbitkan ke akunmu.
                 </p>
                 <Link
                   href="/tickets"
-                  className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-md"
+                  className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-xl bg-[var(--status-success)] text-white text-sm font-semibold hover:opacity-90 transition-opacity shadow-md"
                 >
                   Lihat Tiket Saya →
                 </Link>
@@ -157,10 +169,10 @@ function OrderDetailContent() {
           </div>
         )}
 
-        {/* Header & Badges */}
-        <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 sm:p-8 mb-8 shadow-sm relative overflow-hidden">
+        {/* Header */}
+        <div className="surface-card p-6 sm:p-8 mb-8 relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[var(--brand-primary)] via-[var(--brand-accent)] to-[var(--brand-primary)]" />
-          
+
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2 mb-2">
@@ -168,29 +180,31 @@ function OrderDetailContent() {
                   {order.order_code}
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
                 {firstEvent?.title || 'Detail Pesanan Tiket'}
               </h1>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <Badge variant={orderStatusVariant(order.status)}>{statusLabel(order.status)}</Badge>
-              <Badge variant={paymentStatusVariant(order.payment_status)}>{statusLabel(order.payment_status)}</Badge>
+              <Badge variant={paymentStatusVariant(order.payment_status)}>
+                {statusLabel(order.payment_status)}
+              </Badge>
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-          {/* Left Column: Order Items & Metadata */}
+          {/* Left column */}
           <div className="md:col-span-7 space-y-6">
-            {/* Items Card */}
-            <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-3xl overflow-hidden shadow-sm">
+            {/* Items */}
+            <div className="surface-card overflow-hidden">
               <div className="px-6 py-4 border-b border-[var(--border-primary)] bg-[var(--surface-tertiary)]/20">
                 <h2 className="font-bold text-[var(--text-primary)]">Rincian Item Tiket</h2>
               </div>
               <div className="divide-y divide-[var(--border-primary)]">
                 {order.order_items?.map((item) => (
-                  <div key={item.id} className="px-6 py-4 flex items-center justify-between gap-4">
-                    <div>
+                  <div key={item.id} className="px-6 py-4 flex items-start justify-between gap-4">
+                    <div className="min-w-0">
                       <p className="font-bold text-[var(--text-primary)]">
                         {item.ticket_type?.name || `Ticket Type #${item.ticket_type_id}`}
                       </p>
@@ -206,34 +220,65 @@ function OrderDetailContent() {
               </div>
               <div className="px-6 py-5 border-t border-[var(--border-primary)] bg-[var(--surface-tertiary)]/40 flex justify-between items-center">
                 <span className="font-bold text-[var(--text-primary)] text-base">Total Pembayaran</span>
-                <span className="text-2xl font-extrabold text-[var(--brand-primary)]">
+                <span className="font-display text-2xl font-bold text-[var(--brand-primary)]">
                   {formatCurrency(order.total_amount)}
                 </span>
               </div>
             </div>
 
-            {/* Event & Schedule Info */}
-            <div className="bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 space-y-4 shadow-sm">
-              <h2 className="font-bold text-[var(--text-primary)]">Informasi Event & Jadwal</h2>
+            {/* Seats reserved */}
+            {seatLabels.length > 0 && (
+              <div className="surface-card p-6">
+                <h2 className="font-bold text-[var(--text-primary)] mb-3">Kursi yang Dipesan</h2>
+                <div className="flex flex-wrap gap-2">
+                  {seatLabels.map((label, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[var(--brand-accent)]/15 border border-[var(--brand-accent)]/30 text-[var(--brand-accent-hover)] font-semibold text-sm"
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Event info */}
+            <div className="surface-card p-6 space-y-4">
+              <h2 className="font-bold text-[var(--text-primary)]">Informasi Event &amp; Jadwal</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">Waktu Transaksi</span>
-                  <p className="text-[var(--text-primary)] font-medium mt-0.5">{formatDateTime(order.created_at)}</p>
+                  <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">
+                    Waktu Transaksi
+                  </span>
+                  <p className="text-[var(--text-primary)] font-medium mt-0.5">
+                    {formatDateTime(order.created_at)}
+                  </p>
                 </div>
-                {order.expires_at && order.status === 'pending' && (
+                {order.expires_at && isPending && (
                   <div>
-                    <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">Batas Waktu Pembayaran</span>
-                    <p className="text-amber-400 font-bold mt-0.5">{formatDateTime(order.expires_at)}</p>
+                    <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">
+                      Batas Waktu Pembayaran
+                    </span>
+                    <p className="text-[var(--status-warning)] font-bold mt-0.5">
+                      {formatDateTime(order.expires_at)}
+                    </p>
                   </div>
                 )}
                 {firstEvent && (
                   <>
                     <div>
-                      <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">Jadwal Pelaksanaan</span>
-                      <p className="text-[var(--text-primary)] font-medium mt-0.5">{formatDateTime(firstEvent.event_date)}</p>
+                      <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">
+                        Jadwal Pelaksanaan
+                      </span>
+                      <p className="text-[var(--text-primary)] font-medium mt-0.5">
+                        {formatDateTime(firstEvent.event_date)}
+                      </p>
                     </div>
                     <div>
-                      <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">Lokasi Venue</span>
+                      <span className="text-xs uppercase font-semibold text-[var(--text-muted)] block">
+                        Lokasi Venue
+                      </span>
                       <p className="text-[var(--text-primary)] font-medium mt-0.5">{firstEvent.location}</p>
                     </div>
                   </>
@@ -242,48 +287,71 @@ function OrderDetailContent() {
             </div>
           </div>
 
-          {/* Right Column: Checkout Action Card */}
+          {/* Right column — payment */}
           <div className="md:col-span-5">
-            <div className="sticky top-24 bg-[var(--surface-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+            <div className="sticky top-24 surface-card p-6 sm:p-8 space-y-6">
               <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-[var(--brand-primary)]">Pembayaran Checkout</span>
-                <h3 className="text-xl font-extrabold text-[var(--text-primary)] mt-1">Status Tagihan</h3>
+                <span className="eyebrow !bg-[var(--brand-primary)]/10 !text-[var(--brand-primary)] !border-[var(--brand-primary)]/30">
+                  Pembayaran
+                </span>
+                <h3 className="font-display text-xl font-bold text-[var(--text-primary)] mt-2">
+                  Status Tagihan
+                </h3>
               </div>
 
-              {order.status === 'pending' && order.payment_status === 'pending' ? (
+              {isPending ? (
                 <div className="space-y-4">
                   <div className="p-4 rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-[var(--text-muted)]">Status Pesanan</span>
-                      <span className="font-semibold text-amber-400">Menunggu Pembayaran</span>
+                      <span className="font-semibold text-[var(--status-warning)]">Menunggu Pembayaran</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-[var(--text-muted)]">Metode</span>
-                      <span className="font-semibold text-[var(--text-primary)]">Simulasi Gateway Resmi</span>
+                      <span className="text-[var(--text-muted)]">Total Tagihan</span>
+                      <span className="font-bold text-[var(--text-primary)]">
+                        {formatCurrency(order.total_amount)}
+                      </span>
                     </div>
                   </div>
 
                   {payError && (
-                    <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-400 text-sm">
+                    <div className="p-3.5 rounded-xl bg-[var(--brand-primary)]/8 border border-[var(--brand-primary)]/25 text-[var(--brand-primary)] text-sm">
                       {payError}
                     </div>
                   )}
 
-                  <Button
-                    className="w-full py-4 text-base font-bold shadow-lg shadow-[var(--brand-primary)]/25"
-                    size="lg"
-                    loading={paying}
-                    onClick={handlePay}
-                  >
-                    Bayar Sekarang — {formatCurrency(order.total_amount)}
-                  </Button>
+                  {midtransUnavailable ? (
+                    <div className="space-y-3">
+                      <div className="p-3.5 rounded-xl bg-[var(--status-info)]/8 border border-[var(--status-info)]/25 text-[var(--status-info)] text-xs">
+                        Gateway Midtrans belum dikonfigurasi di server. Gunakan pembayaran simulasi untuk testing.
+                      </div>
+                      <Button
+                        className="w-full py-4 text-base font-bold"
+                        size="lg"
+                        loading={paying}
+                        onClick={handleSimulatePay}
+                      >
+                        Bayar (Simulasi) — {formatCurrency(order.total_amount)}
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      className="w-full py-4 text-base font-bold shadow-lg shadow-[var(--brand-primary)]/25"
+                      size="lg"
+                      loading={paying}
+                      onClick={handleSnapPayment}
+                    >
+                      Bayar Sekarang — {formatCurrency(order.total_amount)}
+                    </Button>
+                  )}
+
                   <p className="text-[11px] text-center text-[var(--text-muted)]">
-                    Pembayaran aman dan terverifikasi instan secara otomatis.
+                    Pembayaran aman via Midtrans Snap: QRIS, Virtual Account, E-wallet
                   </p>
                 </div>
               ) : (
                 <div className="space-y-4 text-center py-4">
-                  <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-3">
+                  <div className="w-14 h-14 rounded-2xl bg-[var(--status-success)]/10 text-[var(--status-success)] flex items-center justify-center mx-auto mb-3">
                     <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>

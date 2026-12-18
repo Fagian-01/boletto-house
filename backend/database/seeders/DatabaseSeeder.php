@@ -50,6 +50,7 @@ class DatabaseSeeder extends Seeder
     TicketTypeSeeder::class,
     EventStaffSeeder::class,
     OrderSeeder::class,
-    ]);    
+    SeatSeeder::class,
+    ]);
     }
 }

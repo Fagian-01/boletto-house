@@ -74,10 +74,43 @@ export interface TicketType {
   event?: Event;
 }
 
+// ─── Seats ─────────────────────────────────────────────────────────────────
+
+export type SeatStatus = 'available' | 'reserved' | 'sold';
+
+export interface Seat {
+  id: number;
+  ticket_type_id?: number;
+  row_label: string;
+  seat_number: number;
+  label: string;
+  status: SeatStatus;
+}
+
+export interface TicketTypeSeatInfo {
+  id: number;
+  name: string;
+  has_seat_map: boolean;
+  seats: Seat[];
+}
+
+export interface PublicSeatsResponse {
+  ticket_types: TicketTypeSeatInfo[];
+}
+
 // ─── Order ──────────────────────────────────────────────────────────────────
 
 export type OrderStatus = 'pending' | 'completed' | 'cancelled' | 'expired';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'expired';
+
+export interface SeatReservation {
+  id: number;
+  seat_id: number;
+  order_id: number;
+  order_item_id: number | null;
+  expires_at: string;
+  seat?: Seat;
+}
 
 export interface Order {
   id: number;
@@ -86,11 +119,16 @@ export interface Order {
   total_amount: string; // decimal from Laravel
   status: OrderStatus;
   payment_status: PaymentStatus;
+  payment_token?: string | null;
+  payment_url?: string | null;
+  payment_method?: string | null;
+  paid_at?: string | null;
   expires_at: string | null;
   created_at: string;
   updated_at: string;
   user?: User;
   order_items?: OrderItem[];
+  seat_reservations?: SeatReservation[];
 }
 
 // ─── Order Item ─────────────────────────────────────────────────────────────
@@ -116,6 +154,7 @@ export type TicketStatus = 'valid' | 'used' | 'cancelled';
 export interface Ticket {
   id: number;
   order_item_id: number;
+  seat_id?: number | null;
   ticket_code: string;
   qr_token: string;
   status: TicketStatus;
@@ -124,6 +163,7 @@ export interface Ticket {
   created_at: string;
   updated_at: string;
   order_item?: OrderItem;
+  seat?: Seat | null;
   checked_in_by_user?: User;
 }
 
@@ -143,10 +183,18 @@ export interface AdminDashboardData {
   total_customers: number;
   total_organizers: number;
   total_gate_staff: number;
+  total_admins: number;
   total_events: number;
   published_events: number;
   total_orders: number;
+  paid_orders: number;
+  pending_orders: number;
   total_tickets: number;
+  checked_in_tickets: number;
+  total_revenue: number;
+  revenue_this_month: number;
+  pending_role_requests_count: number;
+  pending_gate_staff_requests: number;
   pending_role_requests: {
     id: number;
     user: string;
@@ -170,6 +218,7 @@ export interface AdminDashboardData {
     email: string;
     total_amount: number;
     status: string;
+    payment_status: string;
     date: string;
   }[];
 }

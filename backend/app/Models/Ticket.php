@@ -8,6 +8,7 @@ class Ticket extends Model
 {
     protected $fillable = [
         'order_item_id',
+        'seat_id',
         'ticket_code',
         'qr_token',
         'status',
@@ -27,5 +28,10 @@ class Ticket extends Model
     public function checkedInBy()
     {
         return $this->belongsTo(User::class, 'checked_in_by');
+    }
+
+    public function seat()
+    {
+        return $this->belongsTo(Seat::class);
     }
 }

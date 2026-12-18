@@ -68,34 +68,6 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-[var(--surface-primary)] focus:outline-none">
-      {/* ─── Accessibility, Focus States & Reduced Motion CSS ────────────── */}
-      <style jsx global>{`
-        .reveal-on-scroll {
-          opacity: 0;
-          transform: translateY(12px);
-          transition: opacity 0.5s ease-out, transform 0.5s ease-out;
-          will-change: opacity, transform;
-        }
-        .reveal-visible {
-          opacity: 1;
-          transform: translateY(0);
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .reveal-on-scroll {
-            opacity: 1 !important;
-            transform: none !important;
-            transition: none !important;
-          }
-        }
-        /* Accessible Focus Rings */
-        button:focus-visible,
-        input:focus-visible,
-        a:focus-visible {
-          outline: 2px solid var(--brand-primary);
-          outline-offset: 2px;
-        }
-      `}</style>
-
       {/* ─── Hero Section ────────────────────────────────────────────────── */}
       <section aria-label="Hero Section" className="relative overflow-hidden border-b border-[var(--border-primary)] bg-gradient-to-b from-[var(--surface-secondary)] to-[var(--surface-primary)]">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(185,28,28,0.06),transparent_50%)]" aria-hidden="true" />

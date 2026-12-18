@@ -16,17 +16,17 @@ interface BadgeProps {
 
 const variantClasses: Record<BadgeVariant, string> = {
   default:
-    'bg-zinc-500/15 text-zinc-400 border-zinc-500/25',
+    'bg-[var(--text-muted)]/10 text-[var(--text-muted)] border-[var(--border-primary)]',
   success:
-    'bg-emerald-500/15 text-emerald-400 border-emerald-500/25',
+    'bg-[var(--status-success)]/10 text-[var(--status-success)] border-[var(--status-success)]/25',
   warning:
-    'bg-amber-500/15 text-amber-400 border-amber-500/25',
+    'bg-[var(--status-warning)]/10 text-[var(--status-warning)] border-[var(--status-warning)]/25',
   danger:
-    'bg-red-500/15 text-red-400 border-red-500/25',
+    'bg-[var(--status-danger)]/10 text-[var(--status-danger)] border-[var(--status-danger)]/25',
   info:
-    'bg-cyan-500/15 text-cyan-400 border-cyan-500/25',
+    'bg-[var(--status-info)]/10 text-[var(--status-info)] border-[var(--status-info)]/25',
   draft:
-    'bg-slate-500/15 text-slate-400 border-slate-500/25',
+    'bg-[var(--text-muted)]/8 text-[var(--text-muted)] border-[var(--border-primary)]',
 };
 
 export default function Badge({

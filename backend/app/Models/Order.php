@@ -12,12 +12,17 @@ class Order extends Model
         'total_amount',
         'status',
         'payment_status',
+        'payment_token',
+        'payment_url',
+        'payment_method',
+        'paid_at',
         'expires_at',
     ];
 
     protected $casts = [
         'total_amount' => 'decimal:2',
         'expires_at' => 'datetime',
+        'paid_at' => 'datetime',
     ];
 
     public function user()
@@ -28,5 +33,10 @@ class Order extends Model
     public function orderItems()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function seatReservations()
+    {
+        return $this->hasMany(SeatReservation::class);
     }
 }

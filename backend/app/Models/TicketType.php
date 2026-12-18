@@ -32,4 +32,9 @@ class TicketType extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    public function seats()
+    {
+        return $this->hasMany(Seat::class);
+    }
 }

@@ -31,6 +31,11 @@ class Event extends Model
         return $this->hasMany(TicketType::class);
     }
 
+    public function orderItems(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    {
+        return $this->hasManyThrough(OrderItem::class, TicketType::class, 'event_id', 'ticket_type_id');
+    }
+
     public function eventStaff()
     {
         return $this->hasMany(EventStaff::class);
